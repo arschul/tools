@@ -770,6 +770,14 @@ document.documentElement.setAttribute("data-theme",m);}catch(e){}})();</script>
   .pill.on.green{background:var(--green-soft);color:var(--green);border-color:var(--green);}
   .pill.on.amber{background:var(--amber-soft);color:var(--amber);border-color:var(--amber);}
   .pill.on.red{background:var(--red-soft);color:var(--red);border-color:var(--red);}
+  .pill.on.accent{background:var(--accent);color:var(--on-accent, #fff);border-color:var(--accent);}
+  .arch-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .arch-head .dash-row-left{flex:0 1 auto;}
+  .arch-filter{padding:12px 14px;margin-bottom:12px;}
+  .arch-filter-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0;}
+  .arch-filter-row .arch-filter-label{font-size:12px;font-weight:700;color:var(--muted);min-width:56px;text-transform:uppercase;letter-spacing:.04em;}
+  .arch-group-title{font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:8px;}
+  .arch-group-title .count{font-weight:500;}
   textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;resize:vertical;min-height:50px;}
 
   /* tables */
@@ -1292,6 +1300,8 @@ let state = {
   projOpenId: null,
   projOpenTeamId: null,
   showArchived: false,
+  showArchivedFilter: false,
+  archivedFilter: { start:'all', level:'all' },   // archived-classes filter (in-memory)
   showDashEC: false,
   showDashHk: true,      // P2: Housekeeping strip open by default
   showClubCard: true,
@@ -4745,15 +4755,86 @@ function renderClasses(){
         <p>No active classes.</p>
         <button class="btn-accent" onclick="openClassModal()">+ Add your first class</button>
       </div>`}
-    ${archived.length ? `
-      <div style="margin-top:24px;">
-        <button type="button" class="dash-row-left" style="margin-bottom:8px;" aria-expanded="${state.showArchived}" onclick="state.showArchived=!state.showArchived;refreshView();">
-          <span class="chevron" aria-hidden="true">${state.showArchived?'▾':'▸'}</span>
-          <span class="section-title" style="font-size:15px;color:var(--muted);margin:0;">Archived classes (${archived.length})</span>
-        </button>
-        ${state.showArchived ? archived.map(c=>renderClassCard(c,true)).join('') : ''}
-      </div>` : ''}
+    ${archived.length ? renderArchivedSection(archived) : ''}
   `;
+}
+/* Archived classes: grouped by when they started (month of startDate, falling
+   back to the first recorded session), newest first, with a Started / Level
+   filter. Read-side only, no stored state. */
+function classStartOf(c){ return c.startDate || firstSessionDateOf(c.id) || null; }
+function archivedStartKey(c){ const d = classStartOf(c); return d ? d.slice(0,7) : 'none'; }
+function archivedStartLabel(key){
+  if(key==='none') return 'No start date';
+  return new Date(key+'-01T00:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+function archivedStartGroups(list){
+  const map = new Map();
+  list.forEach(c=>{ const k=archivedStartKey(c); if(!map.has(k)) map.set(k,[]); map.get(k).push(c); });
+  return [...map.keys()]
+    .sort((a,b)=> a==='none' ? 1 : b==='none' ? -1 : b.localeCompare(a))
+    .map(k=>({ key:k, label:archivedStartLabel(k),
+      classes: map.get(k).slice().sort((a,b)=> (classStartOf(a)||'').localeCompare(classStartOf(b)||'') || String(a.name).localeCompare(String(b.name))) }));
+}
+function filterArchived(list, f){
+  f = f || {};
+  return list.filter(c=>
+    (!f.start || f.start==='all' || archivedStartKey(c)===f.start) &&
+    (!f.level || f.level==='all' || (c.level||'')===f.level));
+}
+function archFilterState(){
+  if(!state.archivedFilter) state.archivedFilter = { start:'all', level:'all' };
+  return state.archivedFilter;
+}
+function setArchivedFilter(field, value){
+  archFilterState()[field] = value;
+  refreshView();
+}
+function clearArchivedFilter(){
+  state.archivedFilter = { start:'all', level:'all' };
+  refreshView();
+}
+function renderArchivedSection(archived){
+  const f = archFilterState();
+  const allGroups = archivedStartGroups(archived);
+  // a filter value can go stale (class unarchived/deleted) — fall back silently
+  if(f.start!=='all' && !allGroups.some(g=>g.key===f.start)) f.start='all';
+  const levels = [...new Set(archived.map(c=>c.level||''))].filter(Boolean).sort();
+  if(f.level!=='all' && !levels.includes(f.level)) f.level='all';
+  const active = (f.start!=='all') + (f.level!=='all');
+  const shown = filterArchived(archived, f);
+  const groups = archivedStartGroups(shown);
+  const pill = (field, val, label) =>
+    `<button type="button" class="pill ${f[field]===val?'on accent':''}" role="radio" aria-checked="${f[field]===val}" onclick="setArchivedFilter('${field}','${val}')">${esc(label)}</button>`;
+  return `
+      <div style="margin-top:24px;">
+        <div class="arch-head">
+          <button type="button" class="dash-row-left" aria-expanded="${state.showArchived}" onclick="state.showArchived=!state.showArchived;refreshView();">
+            <span class="chevron" aria-hidden="true">${state.showArchived?'▾':'▸'}</span>
+            <span class="section-title" style="font-size:15px;color:var(--muted);margin:0;">Archived classes (${active ? shown.length+' of '+archived.length : archived.length})</span>
+          </button>
+          ${state.showArchived ? `
+            <button type="button" class="icon-btn" aria-expanded="${state.showArchivedFilter}" aria-controls="arch-filter"
+              onclick="state.showArchivedFilter=!state.showArchivedFilter;refreshView();">Filter ${state.showArchivedFilter?'▴':'▾'}${active?` <span class="badge other" style="margin-left:4px;">${active}</span>`:''}</button>
+            ${active ? `<button type="button" class="icon-btn" onclick="clearArchivedFilter()">Clear</button>` : ''}` : ''}
+        </div>
+        ${state.showArchived ? `
+          ${state.showArchivedFilter ? `
+            <div class="card arch-filter" id="arch-filter">
+              <div class="arch-filter-row"><span class="arch-filter-label">Started</span>
+                <div class="pill-group" role="radiogroup" aria-label="Filter by start date">
+                  ${pill('start','all','All')}${allGroups.map(g=>pill('start', g.key, g.label+' ('+g.classes.length+')')).join('')}
+                </div></div>
+              ${levels.length ? `<div class="arch-filter-row"><span class="arch-filter-label">Level</span>
+                <div class="pill-group" role="radiogroup" aria-label="Filter by level">
+                  ${pill('level','all','All')}${levels.map(l=>pill('level', l, l)).join('')}
+                </div></div>` : ''}
+            </div>` : ''}
+          ${groups.length ? groups.map(g=>`
+            <div class="arch-group-title">${g.key==='none' ? 'No start date' : 'Started '+esc(g.label)} <span class="count">· ${g.classes.length} ${g.classes.length===1?'class':'classes'}</span></div>
+            ${g.classes.map(c=>renderClassCard(c,true)).join('')}`).join('')
+          : `<div class="card empty-card"><p>No archived classes match this filter.</p><button class="btn-ghost small" onclick="clearArchivedFilter()">Clear filter</button></div>`}
+        ` : ''}
+      </div>`;
 }
 function renderClassCard(c, isArchived){
   const students = studentsInClass(c.id);
@@ -4766,7 +4847,7 @@ function renderClassCard(c, isArchived){
           <span class="color-dot" style="background:${c.color}" aria-hidden="true"></span>
           <span>
             <span class="dash-row-title">${esc(c.name)}${c.level?` <span class="badge other" style="margin-left:6px;">${esc(c.level)}</span>`:''}${isArchived?` <span class="badge other" style="margin-left:6px;">Archived</span>`:''}</span>
-            <span class="dash-row-sub">${scheduleLabel(c)}${c.time?' \u00b7 '+c.time:''} \u00b7 ${students.length} students \u00b7 ${dur}</span>
+            <span class="dash-row-sub">${scheduleLabel(c)}${c.time?' \u00b7 '+c.time:''} \u00b7 ${students.length} students \u00b7 ${dur}${isArchived && classStartOf(c) ? ' \u00b7 started '+formatDateShort(classStartOf(c))+' '+classStartOf(c).slice(0,4) : ''}</span>
           </span>
         </button>
         <div class="class-card-actions">
@@ -14681,6 +14762,9 @@ window.state = state;
 // E2: expose pure/near-pure functions for the test harness. Guarded so it never
 // interferes with normal use. See teacher-dashboard-tests.html.
 window.__testables = {
+  classStartOf,
+  archivedStartGroups,
+  filterArchived,
   pointsToPass,
   toPassText,
   buildAttentionQueue,
