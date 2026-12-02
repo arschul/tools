@@ -531,7 +531,7 @@ document.documentElement.setAttribute("data-theme",m);}catch(e){}})();</script>
   }
 
   /* ===== Wide screens / projector: folder fills the screen ===== */
-  @media screen and (min-width: 1100px) {
+  @media screen and (min-width: 800px) {
     .drawer {
       top: 52px; bottom: 24px; left: 40px; right: 40px; width: auto;
       max-width: 1760px; margin: 0 auto; border-radius: 14px;
@@ -566,6 +566,13 @@ document.documentElement.setAttribute("data-theme",m);}catch(e){}})();</script>
     .step p { font-size: clamp(19px, 1.3vw, 24px); margin-top: 6px; }
     .lvl-tip { grid-column: 1 / -1; margin: 18px 0 0; font-size: clamp(19px, 1.3vw, 24px); }
     .lvl-tip::before { font-size: 16px; }
+  }
+  @media screen and (min-width: 800px) and (max-width: 1099px) {
+    .drawer { top: 44px; left: 20px; right: 20px; bottom: 12px; }
+    .dw-head { grid-template-columns: 1fr; padding: 24px 96px 18px 28px; }
+    .dw-actions { margin-top: 4px; }
+    .seg { padding: 0 28px; }
+    .lvl-body { grid-template-columns: 1fr; padding: 24px 28px 40px; }
   }
 
   /* ===== Reduced motion ===== */
