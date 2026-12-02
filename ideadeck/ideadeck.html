@@ -530,49 +530,55 @@ document.documentElement.setAttribute("data-theme",m);}catch(e){}})();</script>
     .pr-btn.next { min-width: 120px; }
   }
 
-  /* ===== Wide screens / projector: folder fills the screen ===== */
+  /* ===== Wide screens / projector: folder fills the screen, compact header ===== */
   @media screen and (min-width: 800px) {
     .drawer {
-      top: 52px; bottom: 24px; left: 40px; right: 40px; width: auto;
+      top: 40px; bottom: 12px; left: 24px; right: 24px; width: auto;
       max-width: 1760px; margin: 0 auto; border-radius: 14px;
       box-shadow: 0 -2px 0 #B9984F, 0 30px 60px rgba(0,0,0,.5);
     }
-    .dw-tab { left: 40px; }
+    .dw-tab { left: 32px; }
     .dw-head {
-      display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px 40px;
-      padding: 28px 112px 22px 48px;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 28px;
+      padding: 16px 96px 14px 32px;
     }
-    .dw-close { top: 24px; right: 28px; }
-    .dw-hero { padding-right: 0; }
-    .dw-icon { font-size: 72px; }
-    .dw-title { font-size: clamp(40px, 3.4vw, 60px); }
-    .dw-tagline { font-size: clamp(20px, 1.4vw, 26px); }
-    .dw-meta span { font-size: 15px; }
+    .dw-close { top: 50%; right: 20px; transform: translateY(-50%); }
+    .dw-close:active { transform: translateY(calc(-50% + 2px)); }
+    .dw-hero { padding-right: 0; gap: 16px; align-items: center; }
+    .dw-icon { font-size: clamp(40px, 3.4vw, 60px); }
+    .dw-title { font-size: clamp(30px, 3vw, 52px); }
+    .dw-tagline { margin-top: 4px; font-size: clamp(17px, 1.3vw, 24px); }
+    .dw-meta { margin-top: 8px; }
     .dw-actions { margin-top: 0; }
-    .dw-act { min-height: 64px; padding: 0 28px; font-size: 19px; }
-    .seg { padding: 0 48px; }
-    .seg-btn { min-height: 72px; }
-    .seg-name { font-size: 20px; }
-    .seg-cefr { font-size: 15px; }
+    .dw-act { min-height: 56px; padding: 0 22px; font-size: 18px; }
+    .seg { padding: 0 32px; margin-top: 0; }
+    .seg-btn { min-height: 52px; flex-direction: row; gap: 10px; }
+    .seg-name { font-size: clamp(17px, 1.3vw, 22px); }
+    .seg-cefr { font-size: clamp(13px, 1vw, 16px); }
     .lvl-body {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px 64px; align-content: start;
-      padding: 32px 48px 48px;
-      background: #FBF5E4;
+      gap: 10px 56px; align-content: start;
+      padding: 22px 40px 40px; background: #FBF5E4;
     }
-    .step { grid-template-columns: 56px 1fr; gap: 22px; padding: 14px 0 18px; border-bottom: 1.5px dashed rgba(27,31,42,.12); }
-    .step-num { width: 52px; height: 52px; font-size: 24px; }
-    .step h4 { font-size: clamp(22px, 1.65vw, 30px); margin-top: 8px; }
-    .step p { font-size: clamp(19px, 1.3vw, 24px); margin-top: 6px; }
-    .lvl-tip { grid-column: 1 / -1; margin: 18px 0 0; font-size: clamp(19px, 1.3vw, 24px); }
+    .step { grid-template-columns: 52px 1fr; gap: 20px; padding: 12px 0 16px; border-bottom: 1.5px dashed rgba(27,31,42,.12); }
+    .step-num { width: 48px; height: 48px; font-size: 22px; }
+    .step h4 { font-size: clamp(22px, 1.7vw, 32px); margin-top: 6px; }
+    .step p { font-size: clamp(20px, 1.4vw, 26px); margin-top: 4px; }
+    .lvl-tip { grid-column: 1 / -1; margin: 16px 0 0; font-size: clamp(19px, 1.35vw, 25px); }
     .lvl-tip::before { font-size: 16px; }
   }
-  @media screen and (min-width: 800px) and (max-width: 1099px) {
-    .drawer { top: 44px; left: 20px; right: 20px; bottom: 12px; }
-    .dw-head { grid-template-columns: 1fr; padding: 24px 96px 18px 28px; }
-    .dw-actions { margin-top: 4px; }
-    .seg { padding: 0 28px; }
-    .lvl-body { grid-template-columns: 1fr; padding: 24px 28px 40px; }
+  /* mid widths (incl. 4:3 projectors): one column of steps */
+  @media screen and (min-width: 800px) and (max-width: 1199px) {
+    .lvl-body { grid-template-columns: 1fr; }
+  }
+  /* short screens: trim chrome further so steps get the height */
+  @media screen and (min-width: 800px) and (max-height: 820px) {
+    .drawer { top: 34px; bottom: 6px; }
+    .dw-head { padding-top: 12px; padding-bottom: 10px; }
+    .dw-meta { display: none; }
+    .dw-act { min-height: 52px; }
+    .seg-btn { min-height: 46px; }
+    .lvl-body { padding-top: 14px; }
   }
 
   /* ===== Reduced motion ===== */
